@@ -193,6 +193,11 @@ with open(idx_path, 'r', encoding='utf-8') as f:
     html = f.read()
 html = re.sub(r'<!-- pwa:start.*?<!-- pwa:end -->\s*', '', html, flags=re.DOTALL)
 html = html.replace('</head>', block + '</head>', 1)
+# Fullscreen frees the status bar's strip, but Chrome keeps the page out of the
+# camera cutout (a black bar) unless the viewport opts in with viewport-fit=cover.
+if display == 'fullscreen':
+    html = re.sub(r'(<meta name="viewport" content="[^"]*?)(, viewport-fit=cover)?"',
+                  r'\1, viewport-fit=cover"', html, count=1)
 with open(idx_path, 'w', encoding='utf-8', newline='\n') as f:
     f.write(html)
 
