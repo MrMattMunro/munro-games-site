@@ -26,6 +26,10 @@ theme = sys.argv[5] if len(sys.argv) > 5 else '#0d0d0d'
 overlay = (len(sys.argv) <= 6) or (sys.argv[6].lower() != 'off')
 # Optional GA4 Measurement ID (G-XXXX) to inject into every game page.
 ga = sys.argv[7] if len(sys.argv) > 7 else ''
+# PWA_DISPLAY=fullscreen also hides the phone's status bar (time, battery) when
+# launched from the home screen; it was cropping Captain Redbeard's landscape UI.
+# Android honours it; iOS keeps its status bar regardless. Default: standalone.
+display = os.environ.get('PWA_DISPLAY', 'standalone')
 
 idx_path = os.path.join(build, 'index.html')
 if not os.path.exists(idx_path):
@@ -59,7 +63,8 @@ manifest = {
     "short_name": name[:24],
     "start_url": "./index.html",
     "scope": "./",
-    "display": "standalone",
+    "display": display,
+    "display_override": [display, "standalone"],
     "orientation": orientation,
     "background_color": "#000000",
     "theme_color": theme,
@@ -103,7 +108,7 @@ window.addEventListener('focus',function(){if(!document.hidden){setSusp(false);}
 })();</script>
 <script>(function(){
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
-window.pwaStandalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+window.pwaStandalone=(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches))||navigator.standalone===true;
 window.pwaIsIOS=/iP(hone|od|ad)/.test(navigator.platform)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||/iPhone|iPad|iPod/.test(navigator.userAgent);
 window.pwaCanInstall=false;
 var dp=null;
