@@ -52,7 +52,10 @@ def corner_bg(im):
     return tuple(sum(c[i] for c in cs) // 4 for i in range(3))
 
 bg = Image.new('RGBA', (512, 512), corner_bg(base) + (255,))
-side = round(512 * 0.80)
+# PWA_ICON_FULL_BLEED=1 for icons painted edge to edge: the maskable icon is then
+# the whole picture, and the launcher's mask trims art instead of exposing the
+# 80% inset as a frame of lines (seen on Captain Redbeard).
+side = 512 if os.environ.get('PWA_ICON_FULL_BLEED') == '1' else round(512 * 0.80)
 bg.alpha_composite(base.resize((side, side), Image.LANCZOS), ((512 - side) // 2, (512 - side) // 2))
 bg.convert('RGB').save(os.path.join(build, 'pwa-icon-maskable.png'))
 
