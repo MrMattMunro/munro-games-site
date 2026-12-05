@@ -30,11 +30,27 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 python "$HERE/pwa_inject.py" "$SRC" "$ID" "$NAME" "$ORIENT" "$THEME" "$OVERLAY" "$GA"
 
 echo "Uploading $ID to s3://$BUCKET/$ID/ ..."
-aws s3 sync "$SRC" "s3://$BUCKET/$ID/" --profile "$PROFILE" --delete --no-progress
+aws s3 sync "$SRC" "s3://$BUCKET/$ID/" --profile "$PROFILE" --delete --no-progress \
+  --exclude "*.wasm" --exclude "*.pck"
 
-# Godot streaming-compiles the wasm; it must be served as application/wasm (the CLI guesses wrong).
-aws s3 cp "$SRC/index.wasm" "s3://$BUCKET/$ID/index.wasm" \
-  --content-type application/wasm --profile "$PROFILE" --no-progress >/dev/null
+# The engine and the game pack go up pre-gzipped: CloudFront only compresses files under
+# 10 MB, so they were served raw (Captain Redbeard, 2026-12-05: wasm 39.5 -> 10.1 MB,
+# pck 102 -> 75 MB gzipped). Godot streaming-compiles the wasm; it must be served as
+# application/wasm (the CLI guesses wrong).
+GZ="$(mktemp -d)"
+trap 'rm -rf "$GZ"' EXIT
+for f in "$SRC"/*.wasm "$SRC"/*.pck; do
+  [ -f "$f" ] || continue
+  name="$(basename "$f")"
+  case "$name" in
+    *.wasm) type="application/wasm" ;;
+    *) type="application/octet-stream" ;;
+  esac
+  echo "Gzipping $name ..."
+  gzip -9 -c "$f" > "$GZ/$name"
+  aws s3 cp "$GZ/$name" "s3://$BUCKET/$ID/$name" --content-type "$type" \
+    --content-encoding gzip --profile "$PROFILE" --no-progress >/dev/null
+done
 
 # The manifest + service worker must have the right content-types or the PWA won't install.
 aws s3 cp "$SRC/manifest.webmanifest" "s3://$BUCKET/$ID/manifest.webmanifest" \
