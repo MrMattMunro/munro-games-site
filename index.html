@@ -168,9 +168,6 @@
       margin: -0.2rem 0 0;
     }
     .blurb { font-size: 0.92rem; color: var(--ink); margin: 0; }
-    .eng {
-      font-size: 0.82rem; color: var(--ink-dim); margin: 0;
-    }
     .card-actions {
       margin-top: auto;
       padding-top: 0.6rem;
@@ -202,6 +199,66 @@
       padding: 3px 9px;
       white-space: nowrap;
     }
+    .cap.look {
+      color: var(--ink-dim);
+      background: var(--surface-2);
+      border-color: var(--rule);
+    }
+    .btn-how {
+      margin-left: auto;
+      background: none; border: none;
+      color: var(--ink-dim);
+      font: inherit; font-size: 0.8rem;
+      text-decoration: underline; text-underline-offset: 3px;
+      cursor: pointer; padding: 0.3rem 0;
+    }
+    .btn-how:hover { color: var(--ink); }
+
+    /* ---- Filters ---- */
+    .filters {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;
+      margin: 0 0 0.5rem;
+    }
+    .filter {
+      font: inherit; font-size: 0.85rem; font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 0.4rem 0.95rem;
+      cursor: pointer;
+    }
+    .filter:hover { border-color: var(--ink-dim); }
+    .filter[aria-pressed="true"] {
+      background: var(--orange); border-color: var(--orange); color: #111;
+    }
+    .no-match {
+      text-align: center; color: var(--ink-dim);
+      padding: 2.5rem 1rem;
+    }
+
+    /* ---- How it's made popup ---- */
+    dialog.how {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      max-width: 30rem; width: calc(100% - 32px);
+      padding: 1.4rem 1.5rem 1.2rem;
+    }
+    dialog.how::backdrop { background: rgba(0, 0, 0, 0.7); }
+    dialog.how h3 {
+      font-family: Orbitron, sans-serif; font-size: 1rem;
+      margin: 0 2rem 0.8rem 0;
+    }
+    dialog.how ul { margin: 0; padding-left: 1.2rem; color: var(--ink-dim); font-size: 0.9rem; }
+    dialog.how li { margin-bottom: 0.45rem; }
+    dialog.how .close {
+      position: absolute; top: 0.7rem; right: 0.8rem;
+      background: none; border: none; color: var(--ink-dim);
+      font-size: 1.4rem; line-height: 1; cursor: pointer;
+    }
+    dialog.how .close:hover { color: var(--ink); }
 
     /* ---- Empty state ---- */
     .empty {
@@ -241,7 +298,14 @@
   </header>
 
   <main class="wrap">
+    <div class="filters" id="filters" role="group" aria-label="Filter games"></div>
     <div id="sections"></div>
+
+    <dialog class="how" id="how">
+      <button class="close" aria-label="Close">×</button>
+      <h3 id="how-title"></h3>
+      <ul id="how-list"></ul>
+    </dialog>
 
     <section class="about">
       <h2 class="section-label">About</h2>
@@ -267,19 +331,20 @@
        repo holds only the showcase. Full steps: ADDING_A_GAME.md.
 
        Fields:
-         id        thumbnail assets/<id>.png + S3 folder <id>/
-         title     display name
-         genre     short genre label (uppercase styled)
-         blurb     one plain sentence on what it is
-         eng       the engineering angle (shown dimmer)
-         play      full https://play.munro.games/<id>/index.html (omit for promo-only)
-         controls  array of short capability chips shown on the card, e.g.
-                   ['1 player on touch', '1-3 players on controllers'].
-                   Any chip whose text contains 'touch' is tinted green
-                   (so phone-playable games stand out at a glance).
-         store     { label, url }  optional wishlist/buy link
-         ribbon    optional corner label, e.g. 'Demo'
-         group     optional section key (see SECTIONS below)
+         id           thumbnail assets/<id>.png + S3 folder <id>/
+         title        display name
+         genre        short genre label (uppercase styled)
+         blurb        a plain description of the game, written for kids: no tech talk
+         view         ['2D'] | ['3D'] | ['2D', '3D']
+         orientation  ['Landscape'] | ['Portrait'] | both, if the game supports both
+         controls     uniform capability chips: players + input methods, e.g.
+                      ['1-3 players', 'Touch', 'Controller', 'Keyboard']
+         tech         bullet list for the "How it's made" popup (the engineering angle)
+         play         full https://play.munro.games/<id> (omit for promo-only)
+         stores       [{ label, url }] optional store/wishlist links
+         ribbon       optional corner label, e.g. 'Demo'
+         group        optional section key (see SECTIONS below)
+       view, orientation and controls all feed the filter chips above the grid.
     ------------------------------------------------------------------ */
     const GAMES = [
       {
@@ -287,9 +352,16 @@
         title: 'Floodline',
         genre: 'One-button runner',
         blurb: 'Outrun a rising flood across a drowned city. One button, endless runs. Out now on the App Store and Google Play.',
-        eng: 'Procedural terrain, a physics vehicle rig, and 1-4 player hotseat on a touch-first GL Compatibility renderer.',
-        play: 'https://play.munro.games/floodline/index.html',
+        view: ['2D'],
+        orientation: ['Landscape'],
         controls: ['1-4 players', 'Touch', 'Keyboard'],
+        tech: [
+          'Procedural terrain, so every run is different',
+          'A physics vehicle rig under the one-button controls',
+          '1-4 player hotseat: pass the device between runs',
+          'Built touch-first and shipped on iOS and Android',
+        ],
+        play: 'https://play.munro.games/floodline/index.html',
         stores: [
           { label: 'App Store', url: 'https://apps.apple.com/app/id6790124017' },
           { label: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.munrosolutions.floodline' },
@@ -299,10 +371,15 @@
         id: 'apprentice-arena',
         title: 'Apprentice Arena',
         genre: 'Arena brawler',
-        blurb: 'Pick a little apprentice and survive waves in the arena, or take the touch puzzle campaign. Play with a controller or keyboard on desktop, or tap through it on a phone or tablet.',
-        eng: 'One build serves both a controller waves mode and a touch campaign, chosen at launch from browser and gamepad detection, on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/apprentice-arena/index.html',
+        blurb: 'Pick a little apprentice and survive wave after wave in the arena with up to two friends, or tap your way through the puzzle campaign on a phone or tablet.',
+        view: ['2D'],
+        orientation: ['Landscape'],
         controls: ['1-3 players', 'Touch', 'Controller', 'Keyboard'],
+        tech: [
+          'One build serves two games: a controller waves mode and a touch puzzle campaign',
+          'The mode is chosen at launch from the browser and whether a gamepad is connected',
+        ],
+        play: 'https://play.munro.games/apprentice-arena/index.html',
         ribbon: 'Beta',
       },
       {
@@ -310,9 +387,14 @@
         title: 'Everhorde Survivors',
         genre: 'Horde survivor',
         blurb: 'Hold your ground against an endless fantasy horde. Weave through the swarm, level up, and stack weapons until the whole field is yours.',
-        eng: 'One movement path shared by an analog touch joystick and the keyboard, on a GL Compatibility renderer that runs the same build on iPad and desktop web.',
-        play: 'https://play.munro.games/everhorde/index.html',
+        view: ['2D'],
+        orientation: ['Landscape', 'Portrait'],
         controls: ['1 player', 'Touch', 'Keyboard'],
+        tech: [
+          'One movement path shared by the analog touch joystick and the keyboard',
+          'Plays in landscape or portrait, on iPad and desktop web from the same build',
+        ],
+        play: 'https://play.munro.games/everhorde/index.html',
         ribbon: 'Prototype',
       },
       {
@@ -320,29 +402,48 @@
         title: 'Drone Digger',
         genre: 'Idle miner',
         blurb: 'Hold your finger on the rock to fire the laser, clear the seam, then send drones down to mine while you are away. Dig deeper, smelt the ore, and build your fleet.',
-        eng: 'A finger-driven AoE mining loop with offline earnings off a rate EMA, driving a JSON data-defined depth and crafting economy, on a GL Compatibility renderer that runs the same build on phone and desktop web.',
-        play: 'https://play.munro.games/drone-digger/index.html',
+        view: ['2D'],
+        orientation: ['Portrait'],
         controls: ['1 player', 'Touch', 'Mouse'],
+        tech: [
+          'A finger-driven area-of-effect mining loop',
+          'Offline earnings worked out from your recent mining rate',
+          'Depths, ores and crafting recipes are all defined in JSON data',
+        ],
+        play: 'https://play.munro.games/drone-digger/index.html',
         ribbon: 'Prototype',
       },
       {
         id: 'chop-hopper',
         title: 'Chop Hopper',
         genre: 'Boat racer',
-        blurb: 'Race over choppy water, thread the buoy gates, catch air off the ramps, and beat the bots across three laps. Built for Teddy, and best on a touchscreen.',
-        eng: 'A hidden physics sphere drives the boat over a summed-sine ocean shader, with auto-accelerate one-axis touch steering or controller couch split-screen, on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/chop-hopper/index.html',
+        blurb: 'Race over choppy water, thread the buoy gates, catch air off the ramps, and beat the bots across three laps. Best on a touchscreen.',
+        view: ['3D'],
+        orientation: ['Landscape'],
         controls: ['1-3 players', 'Touch', 'Controller'],
+        tech: [
+          'A hidden physics sphere drives each boat',
+          'The ocean is a summed-sine wave shader',
+          'On touch the boat accelerates by itself, so steering is the only input',
+          'Couch split-screen on controllers',
+        ],
+        play: 'https://play.munro.games/chop-hopper/index.html',
         ribbon: 'Prototype',
       },
       {
         id: 'tower-defence',
         title: "Uncle Matt's Tower Defence",
         genre: 'Tower defence',
-        blurb: 'Build and upgrade towers along the forest road and hold back the waves. In Heroic mode Uncle Matt joins the fight himself, with an on-screen joystick on touch. One polished level for now, more on the way.',
-        eng: 'Wave spawning, tower targeting and upgrade trees in Godot 4.7, with a layered animated menu, multi-touch virtual joystick and ability buttons, on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/tower-defence',
+        blurb: 'Build and upgrade towers along the forest road and hold back the waves. In Heroic mode Uncle Matt joins the fight himself. One polished level for now, more on the way.',
+        view: ['2D'],
+        orientation: ['Landscape'],
         controls: ['1 player', 'Touch', 'Mouse', 'Keyboard'],
+        tech: [
+          'Wave spawning, tower targeting and upgrade trees',
+          'A layered, animated menu',
+          'Multi-touch virtual joystick and ability buttons for Heroic mode',
+        ],
+        play: 'https://play.munro.games/tower-defence',
         ribbon: 'Demo',
       },
       {
@@ -350,9 +451,15 @@
         title: 'The Adventures of Captain Redbeard',
         genre: 'Pirate adventure',
         blurb: 'Break out of a navy jail, steal the Commodore\'s ship and sail for a pirate haven. Steer the sloop yourself, walk her deck, board merchants, dive for pearls, race rival captains and raid the skeleton ruins. Every line is voiced, so kids who cannot read yet can play.',
-        eng: 'A walkable rocking deck tested against a still copy of the ship, baked lip sync and decal eyes bent onto the faces, and a story told in voiced scenes, on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/captain-redbeard',
+        view: ['3D'],
+        orientation: ['Landscape'],
         controls: ['1-3 players', 'Touch', 'Controller', 'Keyboard'],
+        tech: [
+          'A walkable deck that rocks with the sea, tested against a still copy of the ship',
+          'Baked lip sync, with decal eyes bent onto the faces',
+          'The story is told in fully voiced scenes',
+        ],
+        play: 'https://play.munro.games/captain-redbeard',
         ribbon: 'Prototype',
       },
       {
@@ -360,19 +467,30 @@
         title: "Redbeard's Route",
         genre: 'Idle pirate',
         blurb: 'Plot a voyage across the archipelago and Captain Redbeard\'s crew sails it on their own: treasure digs, ship fights, town raids and a kraken. Bank the haul, upgrade the ship and crew, and sail again, even while you are away. Early build, so progress may reset as it changes.',
-        eng: 'One deterministic resolver drives the live voyage, the odds on the chart and the offline fast-forward, so a stop ends the same whether you watch it or not, over a streamed 3D archipelago on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/redbeards-route',
+        view: ['3D'],
+        orientation: ['Portrait'],
         controls: ['1 player', 'Touch', 'Mouse'],
+        tech: [
+          'One deterministic resolver drives the live voyage, the odds on the chart and the offline catch-up',
+          'So a stop ends the same whether you watch it or not',
+          'A streamed 3D archipelago',
+        ],
+        play: 'https://play.munro.games/redbeards-route',
         ribbon: 'Prototype',
       },
       {
         id: 'unclemattsfarm',
         title: "Uncle Matt's Farm",
         genre: 'Co-op farming',
-        blurb: 'Clear the overgrown farm, plant and water crops, befriend the animals and ride the horses, then dig through the cave maze for ore. Play alone with touch controls on a tablet, or bring controllers and farm together on split screen.',
-        eng: 'Each split-screen panel renders its own zone world, and on touch the on-screen stick and buttons press the same per-player actions a gamepad does, on a GL Compatibility renderer.',
-        play: 'https://play.munro.games/unclemattsfarm',
+        blurb: 'Clear the overgrown farm, plant and water crops, befriend the animals and ride the horses, then dig through the cave maze for ore. Play alone on a tablet, or bring controllers and farm together on split screen.',
+        view: ['2D'],
+        orientation: ['Landscape'],
         controls: ['1-2 players', 'Touch', 'Controller', 'Keyboard'],
+        tech: [
+          'Each split-screen panel renders its own zone of the world',
+          'On touch, the on-screen stick and buttons press the same per-player actions a gamepad does',
+        ],
+        play: 'https://play.munro.games/unclemattsfarm',
         ribbon: 'Prototype',
       },
     ];
@@ -384,7 +502,21 @@
       { key: 'uncle-matt', label: "Uncle Matt’s: for the kids" },
     ];
 
+    const FILTERS = ['2D', '3D', 'Portrait', 'Landscape', 'Touch', 'Controller'];
+    const active = new Set();
+
+    function tagsOf(g) {
+      return (g.view || []).concat(g.orientation || [], g.controls || []);
+    }
+
+    function matches(g) {
+      const tags = tagsOf(g);
+      for (const f of active) if (!tags.includes(f)) return false;
+      return true;
+    }
+
     function cardHTML(g) {
+      const i = GAMES.indexOf(g);
       const thumb = g.thumb || ('assets/' + g.id + '.png');
       const ribbon = g.ribbon ? '<span class="ribbon">' + g.ribbon + '</span>' : '';
       const img = '<img src="' + thumb + '" alt="' + g.title + '" loading="lazy" ' +
@@ -397,23 +529,37 @@
       const storeBtn = stores.map(function (s) {
         return '<a class="btn btn-store" href="' + s.url + '" target="_blank" rel="noopener">' + s.label + '</a>';
       }).join('');
+      const howBtn = (g.tech && g.tech.length)
+        ? '<button class="btn-how" data-game="' + i + '">How it’s made</button>'
+        : '';
+      const look = (g.view || []).concat(g.orientation || []).map(function (c) {
+        return '<span class="cap look">' + c + '</span>';
+      }).join('');
       const caps = (g.controls || []).map(function (c) {
         return '<span class="cap">' + c + '</span>';
       }).join('');
-      const capsRow = caps ? '<div class="caps">' + caps + '</div>' : '';
+      const capsRow = (look || caps) ? '<div class="caps">' + look + caps + '</div>' : '';
       const genre = g.genre ? '<p class="genre">' + g.genre + '</p>' : '';
-      const eng = g.eng ? '<p class="eng">' + g.eng + '</p>' : '';
       return (
         '<article class="card">' +
           '<div class="thumb">' + ribbon + img + '</div>' +
           '<div class="card-body">' +
             '<h3>' + g.title + '</h3>' + genre +
-            '<p class="blurb">' + g.blurb + '</p>' + eng +
+            '<p class="blurb">' + g.blurb + '</p>' +
             capsRow +
-            '<div class="card-actions">' + playBtn + storeBtn + '</div>' +
+            '<div class="card-actions">' + playBtn + storeBtn + howBtn + '</div>' +
           '</div>' +
         '</article>'
       );
+    }
+
+    function renderFilters() {
+      const host = document.getElementById('filters');
+      const chips = [{ label: 'All', on: active.size === 0 }].concat(
+        FILTERS.map(function (f) { return { label: f, on: active.has(f) }; }));
+      host.innerHTML = chips.map(function (c) {
+        return '<button class="filter" data-filter="' + c.label + '" aria-pressed="' + c.on + '">' + c.label + '</button>';
+      }).join('');
     }
 
     function render() {
@@ -424,15 +570,40 @@
         return;
       }
 
+      renderFilters();
       let html = '';
       for (const sec of SECTIONS) {
-        const games = GAMES.filter(g => (g.group || null) === sec.key);
+        const games = GAMES.filter(g => (g.group || null) === sec.key && matches(g));
         if (games.length === 0) continue;
         if (sec.label) html += '<h2 class="section-label">' + sec.label + '</h2>';
         html += '<div class="grid">' + games.map(cardHTML).join('') + '</div>';
       }
-      host.innerHTML = html;
+      host.innerHTML = html || '<div class="no-match">No games match all of those yet. Try turning one off.</div>';
     }
+
+    document.getElementById('filters').addEventListener('click', function (e) {
+      const b = e.target.closest('.filter');
+      if (!b) return;
+      const f = b.dataset.filter;
+      if (f === 'All') active.clear();
+      else if (active.has(f)) active.delete(f);
+      else active.add(f);
+      render();
+    });
+
+    const how = document.getElementById('how');
+    document.getElementById('sections').addEventListener('click', function (e) {
+      const b = e.target.closest('.btn-how');
+      if (!b) return;
+      const g = GAMES[+b.dataset.game];
+      document.getElementById('how-title').textContent = g.title + ': how it’s made';
+      document.getElementById('how-list').innerHTML = g.tech.map(function (t) {
+        return '<li>' + t + '</li>';
+      }).join('');
+      how.showModal();
+    });
+    how.querySelector('.close').addEventListener('click', function () { how.close(); });
+    how.addEventListener('click', function (e) { if (e.target === how) how.close(); });
 
     render();
 

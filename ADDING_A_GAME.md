@@ -65,12 +65,15 @@ Grep the game's display strings for `·  ★  ◀  ▶  …  •` etc. Many pixe
 - **Thumbnail** `assets/<id>.png`, 16:10 (960×600): composite the game's own title background + logo, **not** a menu screenshot. Floodline recipe: cover-crop `title_bg.png` + 35% dark scrim, alpha-composite the no-glow logo (solid letters), then full **additive** blend of the glow-only logo (neon halo). PIL `ImageChops.add`, premultiply the glow layer by its alpha.
 - **Card**: add one entry to the `GAMES` array in `index.html`:
   ```js
-  { id:'<id>', title:'...', genre:'...', blurb:'...', eng:'<engineering angle>',
-    play:'https://play.munro.games/<id>',
+  { id:'<id>', title:'...', genre:'...', blurb:'...',
+    view:['2D'], orientation:['Landscape'],          // view: 2D/3D; orientation: Landscape/Portrait (both if it supports both)
     controls:['1-3 players', 'Touch', 'Controller'],
+    tech:['...', '...'],                              // "How it's made" popup bullets
+    play:'https://play.munro.games/<id>',
     store:{label:'Wishlist on Steam', url:'...'},  // optional
     ribbon:'Demo', group:'uncle-matt' }            // both optional
   ```
+  ⛔ **The blurb is written for kids: what the game is, no tech talk.** Engine and engineering detail goes in `tech` (the "How it's made" popup). Don't mention the GL Compatibility renderer: every web build needs it, so it says nothing. `view`, `orientation` and `controls` all feed the filter chips above the grid.
   ⛔ **No em-dashes** in card copy (Matt's house style — use commas/colons). `controls` is an array of short, **uniform** capability chips (players + input methods) shown on the card — keep them concise and standard (`1-3 players`, `Single player`, `Touch`, `Controller`, `Keyboard`, `Mouse`); the touch-vs-controller-per-mode nuance goes in the blurb, Steam-style. *(Replaced the old `platform:'ipad'|'desktop'` single tag, 2026-10-13.)*
 - **Commercial & UNRELEASED titles** (Sword & Signet, Apprentice Arena): ship a **trimmed one-level slice + a store/wishlist link**, not the full game, so a free web build can't undercut the paid launch. Already-released (Floodline) and prototypes = full playable demo.
 
