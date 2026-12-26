@@ -31,6 +31,7 @@ python "$HERE/pwa_inject.py" "$SRC" "$ID" "$NAME" "$ORIENT" "$THEME" "$OVERLAY" 
 
 echo "Uploading $ID to s3://$BUCKET/$ID/ ..."
 aws s3 sync "$SRC" "s3://$BUCKET/$ID/" --profile "$PROFILE" --delete --no-progress \
+  --cache-control no-cache \
   --exclude "*.wasm" --exclude "*.pck"
 
 # The engine and the game pack go up pre-gzipped: CloudFront only compresses files under
@@ -49,12 +50,12 @@ for f in "$SRC"/*.wasm "$SRC"/*.pck; do
   echo "Gzipping $name ..."
   gzip -9 -c "$f" > "$GZ/$name"
   aws s3 cp "$GZ/$name" "s3://$BUCKET/$ID/$name" --content-type "$type" \
-    --content-encoding gzip --profile "$PROFILE" --no-progress >/dev/null
+    --content-encoding gzip --cache-control no-cache --profile "$PROFILE" --no-progress >/dev/null
 done
 
 # The manifest + service worker must have the right content-types or the PWA won't install.
 aws s3 cp "$SRC/manifest.webmanifest" "s3://$BUCKET/$ID/manifest.webmanifest" \
-  --content-type application/manifest+json --profile "$PROFILE" --no-progress >/dev/null
+  --content-type application/manifest+json --cache-control no-cache --profile "$PROFILE" --no-progress >/dev/null
 aws s3 cp "$SRC/sw.js" "s3://$BUCKET/$ID/sw.js" \
   --content-type text/javascript --cache-control no-cache --profile "$PROFILE" --no-progress >/dev/null
 
